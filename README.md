@@ -1267,7 +1267,7 @@ Verify:
   - ~~[Enzyme](https://enzymejs.github.io/enzyme/)~~ ❌ — no longer maintained, does not support React 18+, and encourages testing implementation details rather than user behavior
 - End to End Tests
   - [Playwright](https://playwright.dev/) — recommended, supports all major browsers with a single API
-  - [Cucumber.js](https://cucumber.io/docs/guides/overview/)
+  - [Cucumber.js](https://cucumber.io/docs/)
   - [WebDriver.io](https://webdriver.io/)
   - ~~[Cypress](https://www.cypress.io/)~~ ❌ — limited to Chromium-based browsers for full support, lacks native multi-tab testing, and has a restrictive free-tier dashboard
 - Code Coverage
