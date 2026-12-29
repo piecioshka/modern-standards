@@ -33,6 +33,7 @@ If you're missing answers to questions like:
   - [Test Navigation: "Back" Button in the Browser for SPA Applications](#test-navigation-back-button-in-the-browser-for-spa-applications)
   - [Client-side Storage](#client-side-storage)
   - [Dark & Light Mode](#dark--light-mode)
+  - [Mobile](#mobile)
   - [Search & Command Palette](#search--command-palette)
   - [Tools](#tools)
 - [Forms](#forms)
@@ -42,6 +43,7 @@ If you're missing answers to questions like:
   - [Validation](#validation)
   - [Sign-in & Payment Fields](#sign-in--payment-fields)
   - [Names & Addresses](#names--addresses)
+  - [Delivery & Consent](#delivery--consent)
 - [Feature Flags](#feature-flags)
 - [Accessibility (a11y)](#accessibility-a11y)
   - [WCAG 2.1 Compliance](#wcag-21-compliance)
@@ -51,6 +53,7 @@ If you're missing answers to questions like:
   - [Tools](#tools-1)
 - [SEO](#seo)
   - [Meta Tags](#meta-tags)
+  - [Indexability](#indexability)
   - [Favicons](#favicons)
   - [Structured Data](#structured-data)
   - [Sitemap & robots.txt](#sitemap--robotstxt)
@@ -263,6 +266,7 @@ Verify:
 - Does every `<img>` and `<video>` have `width` and `height` attributes? The browser reserves the space before the file arrives - no layout shift (CLS).
 - Are responsive images served with `srcset` **and** `sizes`? Without `sizes` the browser assumes the image is as wide as the viewport and downloads the biggest file.
 - Are modern formats served (AVIF, WebP) through `<picture>` or the image CDN, with a JPEG/PNG fallback?
+- Is every image resized and compressed before it ships? A 5 MB photo straight from a camera or an AI generator does not belong on a page - a hero image usually fits in 200 KB.
 - Video: is there a `poster`, `preload="none"` when it is not the main content, and no autoplay of a large file without the user asking?
 
 💡 TIP:
@@ -374,6 +378,15 @@ Verify:
 - Test without touching the OS setting: DevTools → Rendering → "Emulate CSS media feature `prefers-color-scheme`", or Playwright's `colorScheme: 'dark'`.
 - Run the automated accessibility checks once per theme - a contrast bug in the dark theme is invisible to a run that only loads the light one.
 
+### Mobile
+
+Verify:
+
+- Has the site been opened on a **real phone**, not only in the DevTools device mode?
+- Is every phone number a `<a href="tel:+48123456789">` link and every e-mail a `mailto:` link, so one tap starts the call or the message?
+- Can the main buttons and links be hit with one thumb? WCAG 2.2 (AA) asks for targets of at least 24×24 CSS px or enough spacing around them; 44×44 is more comfortable.
+- Does the page fit a 320 px wide screen without scrolling sideways?
+
 ### Search & Command Palette
 
 Not every site needs a search. If yours does, users expect it under the same shortcut as everywhere else.
@@ -479,6 +492,19 @@ Verify:
 - Are non-Latin characters, apostrophes, hyphens and spaces accepted in names?
 - Is the postal code optional when the form accepts international addresses? Not every country has one.
 - For multi-country addresses: is the street address a `<textarea>` with `autocomplete="street-address"`, instead of a rigid "street / number / flat" split?
+
+### Delivery & Consent
+
+Verify:
+
+- Does a message sent through the **production** form really arrive? Send a test and open the inbox (and the spam folder) - a green "Sent!" only proves that the UI can show a green "Sent!".
+- Does the success message appear only after the server confirmed the submission, and does a failed one show an error and keep what the user typed?
+- Does the sending domain have SPF, DKIM and DMARC records? Without them the messages tend to land in spam.
+- Does somebody find out when sending fails (a log, an alert, a copy saved in the database)?
+- Is there a short privacy notice at the form: who receives the data, why, and a link to the privacy policy? [GDPR Art. 13](https://gdpr-info.eu/art-13-gdpr/) requires this information when the data is collected.
+- Is there a consent checkbox where consent is the legal basis, e.g. for a newsletter or marketing?
+  - It is unticked by default, separate for each purpose, and not required to send the message.
+  - Answering an inquiry usually rests on another legal basis ([GDPR Art. 6](https://gdpr-info.eu/art-6-gdpr/)), so a plain contact form needs the notice, not necessarily a checkbox.
 
 💡 TIP:
 
@@ -613,6 +639,7 @@ Verify:
   - Social crawlers do not execute JavaScript. Tags injected by the client are invisible to them — check with `curl`, not DevTools.
 - Is the `<html lang="...">` attribute set to the correct language?
 - Is a canonical URL (`<link rel="canonical">`) defined to avoid duplicate content?
+  - Does it point at the **production domain**, not at `localhost` or a preview address such as `*.vercel.app`? Check `og:url` and the sitemap too - they usually come from the same base URL variable.
 
 💡 TIP:
 
@@ -620,6 +647,23 @@ Verify:
   - X deprecated its Card Validator — there is no official equivalent any more.
 - Third-party previewers show several platforms at once and need no login: [opengraph.to](https://www.opengraph.to/), [Open Graph Debugger](https://opengraphexamples.com/open-graph-debugger/), [opengraph.xyz](https://www.opengraph.xyz/).
 - Check what a crawler actually receives: `curl -s -A "facebookexternalhit/1.1" https://example.com | grep 'og:'`
+
+### Indexability
+
+One forgotten line can keep the whole site out of search results, and nothing on the page looks broken.
+
+Verify:
+
+- Is the main content (headings, text, links) in the **HTML sent by the server** (SSR or static generation)?
+  - Google renders JavaScript, but as a separate, later step. Many other crawlers, including those behind ChatGPT and Claude, do not run it at all and see an empty page.
+- Is there no leftover `noindex` on production? Look in both places: `<meta name="robots">` in the HTML and the `X-Robots-Tag` response header.
+- Does the page return status `200`, without a login wall or a bot challenge in front of it?
+
+💡 TIP:
+
+- Check the raw response, not DevTools: `curl -s https://example.com | grep -i 'noindex\|canonical'` and `curl -sI https://example.com | grep -i x-robots-tag`.
+- See what Google sees: URL Inspection in [Google Search Console](https://search.google.com/search-console/).
+- Reference: [JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [The rise of the AI crawler](https://vercel.com/blog/the-rise-of-the-ai-crawler)
 
 ### Favicons
 
@@ -664,12 +708,16 @@ Verify:
 
 Verify:
 
-- Is a `sitemap.xml` generated and submitted to search engines?
+- Is a `sitemap.xml` generated and submitted to search engines (Google Search Console, Bing Webmaster Tools), and does the report there show it was read without errors?
   - Is it generated at build time from the real list of routes? A hand-written sitemap is out of date after the first new page.
   - Does it list only canonical, indexable, absolute URLs - no redirects, no `noindex` pages, no 404s?
 - Is `robots.txt` configured to allow indexing of public pages and block private ones?
   - Does it point at the sitemap (`Sitemap: https://example.com/sitemap.xml`)?
-- Are non-production environments blocked from indexing (`noindex`, `nofollow` or `robots.txt` disallow)?
+  - Is there no leftover `Disallow: /` from the staging version?
+  - Are AI bots handled on purpose? Search and training bots are separate: `OAI-SearchBot` decides whether the site appears in ChatGPT search answers, `GPTBot` collects training data. Blocking one does not block the other, see [OpenAI crawlers](https://developers.openai.com/api/docs/bots).
+  - Does the CDN or firewall let those bots in as well? A "block AI bots" switch works regardless of `robots.txt`.
+- Are non-production environments blocked from indexing (a login or `noindex`)?
+  - Do not combine `noindex` with a `robots.txt` disallow: a crawler that may not open the page never sees the `noindex`, and the address can [still appear in results](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
 
 ### RSS Feed
 
@@ -1423,6 +1471,9 @@ Verify:
 - Are you looking at the **new** build? Service workers, CDN caches and browser caches all serve stale content — bypass them before drawing conclusions.
 - Do the environment variables exist in the deploy environment? Values from `.env.local` do not travel with the code, and a missing variable usually degrades a feature silently rather than failing loudly.
 - Do the things that only exist in production work — security headers, redirects, canonical URLs, the analytics beacon?
+- Are there no leftovers from the template or the AI generator?
+  - Text in the wrong language, "Lorem ipsum", made-up reviews, sample phone numbers and addresses, links to `#`.
+  - Look where nobody looks: the footer, the browser tab title, form messages, the cookie banner, the 404 page, e-mails sent by the app.
 
 💡 TIP:
 
